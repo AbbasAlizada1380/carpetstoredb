@@ -387,7 +387,7 @@ export const createBincome = async (req, res) => {
         customerId: finalCustomerId,
         amountofmoney: totalPaid,
         description: `پرداخت بابت فاکتور بلنکت ${billNumber}`,
-        is_Afs: true,
+        isAfn: billCurrency.isAfn,
       });
       await addPayToCustomerAccount(finalCustomerId, newPay.id);
     }
