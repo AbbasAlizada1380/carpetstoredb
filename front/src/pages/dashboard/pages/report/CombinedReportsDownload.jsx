@@ -143,7 +143,7 @@ const CombinedReportsDownload = () => {
       categoryData, blanketStock, incomeBills, bills,
       customerUnpaidRes, buyerUnpaidRes, valetsRaw,
     ] = await Promise.all([
-      axios.get(`${BASE_URL}/pay/filter?${params.toString()}`).then((r) => r.data.data || []),
+      axios.get(`${BASE_URL}/pay/filter?limit=100000?${params.toString()}`).then((r) => r.data.data || []),
       axios.get(`${BASE_URL}/receipt/filter?${params.toString()}`).then((r) => r.data || []),
       axios.get(`${BASE_URL}/expense/date_range?${expenseParams.toString()}`).then((r) => r.data),
       axios.get(`${BASE_URL}/attendance/date-range?${expenseParams.toString()}`).then((r) => r.data.data || []),
@@ -253,10 +253,10 @@ const CombinedReportsDownload = () => {
 
     const totalCapital = S.capital.totalAFN;
 
-    // ارزش فروش = جمع بل‌های خرید - جمع بخش سرمایه
+    // مقدار فروش = جمع بل‌های خرید - جمع بخش سرمایه
     const valueOfSales = incomeBillsTotalAFN - totalCapital;
 
-    // مفاد ناخالص فروش = جمع بل‌های فروش - ارزش فروش
+    // مفاد ناخالص فروش = جمع بل‌های فروش - مقدار فروش
     const grossProfitOfSales = billsTotalAFN - valueOfSales;
 
     // مفاد ناخالص = مفاد ناخالص فروش + عاید متفرقه
@@ -687,63 +687,10 @@ const CombinedReportsDownload = () => {
         y = outstandingTable(S.outstanding.weOweSellers, "فروشنده", [100, 40, 120], [240, 228, 245]);
       }
 
-      // ═══ جمع کل همه جداول ═══
-      y = startNewPage(doc);
-      y = title("جمع کل جداول گزارش", y);
-      doc.setTextColor(40, 40, 40);
-      y += 18;
-
-      y = rtlTable(doc, y, {
-        head: ["بخش", "زیربخش", "تعداد", "جمع (؋)"],
-        body: [
-          ["رفته", "هزینه‌های مصرف", S.outflow.consumption.items.length, S.outflow.consumption.total],
-          ["رفته", "بل‌های خرید (اطلاعاتی)", S.outflow.incomeBills.count, S.outflow.incomeBills.totalAFN_display],
-          ["رفته", "پرداخت‌ها به فروشندگان", S.outflow.pays.items.length, S.outflow.pays.totalAFN],
-          ["رفته", "جمع بخش رفته", "", S.outflow.totalAFN],
-          ["آمده", "رسیدهای خریداران", S.inflow.receipts.items.length, S.inflow.receipts.total],
-          ["آمده", "عایدهای متفرقه", S.inflow.otherIncomes.count, S.inflow.otherIncomes.total],
-          ["آمده", "بل‌های فروش (اطلاعاتی)", S.inflow.bills.count, S.inflow.bills.totalAFN_display],
-          ["آمده", "جمع بخش آمده", "", S.inflow.totalAFN],
-          ["سرمایه", "موجودی کالاها", data.categoryData.categories.length, S.capital.stockAFN],
-          ["سرمایه", "موجودی کمپل", data.blanketStock.length, S.capital.blanketAFN],
-          ["سرمایه", "هزینه‌های دارایی ثابت", S.capital.fixedAssets.items.length, S.capital.fixedAssets.total],
-          ["سرمایه", "جمع بخش سرمایه", "", S.capital.totalAFN],
-          ["وضعیت", "طلب از مشتریان", S.outstanding.customersOwe.count, S.outstanding.customersOwe.totalAFN],
-          ["وضعیت", "بدهی به فروشندگان", S.outstanding.weOweSellers.count, S.outstanding.weOweSellers.totalAFN],
-        ].map((r) => [
-          r[0], r[1],
-          r[2] === "" ? "" : Number(r[2]).toLocaleString(),
-          Number(r[3] || 0).toLocaleString(),
-        ]),
-        totals: [
-          "مانده نهایی",
-          "(آمد − رفته)",
-          "",
-          `${S.balance.toLocaleString()} ؋`,
-        ],
-        headColor: [60, 60, 90],
-        fontSize: 8,
-        columnStyles: {
-          1: { halign: "right" },
-          3: { halign: "right" },
-        },
-        totalsColor: S.balance >= 0 ? [0, 110, 0] : [180, 0, 0],
-        totalsFill: S.balance >= 0 ? [225, 242, 228] : [248, 228, 228],
-        totalsStyles: { 1: { fontStyle: "normal" }, 3: { fontStyle: "bold", fontSize: 10 } },
-        didParseCell: (cell) => {
-          if (cell.section === "body") {
-            const label = String(cell.cell.raw ?? "");
-            if (label.startsWith("جمع بخش")) {
-              cell.cell.styles.fontStyle = "bold";
-              cell.cell.styles.fillColor = [235, 235, 235];
-            }
-          }
-        },
-      });
-
+     
       // ═══ محاسبه مفاد و سود ═══
       y = startNewPage(doc);
-      y = title("محاسبه مفاد و سود", y);
+      y = title("محاسبه مفاد و ضرر", y);
       doc.setTextColor(40, 40, 40);
       y += 18;
 
@@ -752,10 +699,10 @@ const CombinedReportsDownload = () => {
       y = rtlTable(doc, y, {
         head: ["شرح", "فرمول", "مبلغ (؋)"],
         body: [
-          ["ارزش فروش", "(جمع بل‌های خرید − جمع بخش سرمایه)", P.valueOfSales],
-          ["مفاد ناخالص فروش", "(جمع بل‌های فروش − ارزش فروش)", P.grossProfitOfSales],
-          ["مفاد ناخالص", "(مفاد ناخالص فروش + عاید متفرقه)", P.grossProfit],
-          ["مفاد خالص (سود)", "(مفاد ناخالص − هزینه‌های مصرف)", P.netProfit],
+          ["مقدار فروش", "(جمع کل بل‌های خرید − موجودی)", P.valueOfSales],
+          ["عواید ناخالص فروش", "(جمع کل بل‌های فروش − مقدار فروش)", P.grossProfitOfSales],
+          ["عواید ناخالص", "(عواید ناخالص فروش + عواید متفرقه)", P.grossProfit],
+          ["عواید خالص (مفاد)", "(عواید ناخالص −  مصارف)", P.netProfit],
         ].map((r) => [r[0], r[1], Number(r[2]).toLocaleString()]),
         headColor: [80, 80, 140],
         fontSize: 9,
@@ -1061,14 +1008,14 @@ const CombinedReportsDownload = () => {
         ["شرح", "فرمول", "راهنما / معادله (با اعداد)", "مبلغ (؋)"],
         [
           [
-            "ارزش فروش",
+            "مقدار فروش",
             "(جمع بل‌های خرید − جمع بخش سرمایه)",
             `${P.incomeBillsTotalAFN.toLocaleString()} − ${P.totalCapital.toLocaleString()} = ${P.valueOfSales.toLocaleString()}`,
             P.valueOfSales,
           ],
           [
             "مفاد ناخالص فروش",
-            "(جمع بل‌های فروش − ارزش فروش)",
+            "(جمع بل‌های فروش − مقدار فروش)",
             `${P.billsTotalAFN.toLocaleString()} − ${P.valueOfSales.toLocaleString()} = ${P.grossProfitOfSales.toLocaleString()}`,
             P.grossProfitOfSales,
           ],
@@ -1125,8 +1072,8 @@ const CombinedReportsDownload = () => {
         ["مانده نهایی", "(آمد − رفته)", "", S.balance],
         [],
         ["— مفاد و سود —", "", "", ""],
-        ["ارزش فروش", "(جمع بل‌های خرید − جمع بخش سرمایه)", "", P.valueOfSales],
-        ["مفاد ناخالص فروش", "(جمع بل‌های فروش − ارزش فروش)", "", P.grossProfitOfSales],
+        ["مقدار فروش", "(جمع بل‌های خرید − جمع بخش سرمایه)", "", P.valueOfSales],
+        ["مفاد ناخالص فروش", "(جمع بل‌های فروش − مقدار فروش)", "", P.grossProfitOfSales],
         ["مفاد ناخالص", "(مفاد ناخالص فروش + عاید متفرقه)", "", P.grossProfit],
         ["مفاد خالص", "(مفاد ناخالص − هزینه‌های مصرف)", "", P.netProfit],
         [],
